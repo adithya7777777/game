@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animated Memory Card Game</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    font-family:Arial,sans-serif;
+    overflow:hidden;
+    color:white;
+}
+
+h1{
+    margin-bottom:20px;
+    font-size:42px;
+    text-shadow:0 0 20px cyan;
+}
+
+#gameInfo{
+    display:flex;
+    gap:30px;
+    margin-bottom:20px;
+    font-size:22px;
+}
+
+#gameBoard{
+    display:grid;
+    grid-template-columns:repeat(4,120px);
+    gap:15px;
+    perspective:1000px;
+}
+
+.card{
+    width:120px;
+    height:120px;
+    position:relative;
+    transform-style:preserve-3d;
+    transition:transform 0.6s;
+    cursor:pointer;
+}
+
+.card.flip{
+    transform:rotateY(180deg);
+}
+
+.front,
+.back{
+    width:100%;
+    height:100%;
+    position:absolute;
+    border-radius:15px;
+    backface-visibility:hidden;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:50px;
+}
+
+.front{
+    background:linear-gradient(135deg,#06b6d4,#2563eb);
+    box-shadow:0 0 15px cyan;
+}
+
+.back{
+    background:white;
+    transform:rotateY(180deg);
+    color:black;
+}
+
+.matched{
+    animation:glow 1s infinite alternate;
+}
+
+@keyframes glow{
+
+    from{
+        box-shadow:0 0 10px lime;
+    }
+
+    to{
+        box-shadow:0 0 30px lime;
+    }
+}
+
+button{
+    margin-top:25px;
+    padding:12px 30px;
+    border:none;
+    border-radius:10px;
+    font-size:20px;
+    cursor:pointer;
+    background:limegreen;
+    color:white;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.1);
+}
+
+#winMessage{
+    position:absolute;
+    top:40%;
+    font-size:50px;
+    display:none;
+    text-shadow:0 0 20px yellow;
+    animation:pop 1s infinite alternate;
+}
+
+@keyframes pop{
+
+    from{
+        transform:scale(1);
+    }
+
+    to{
+        transform:scale(1.1);
+    }
+}
+
+</style>
+</head>
+<body>
+
+<h1>🧠 Memory Card Game</h1>
+
+<div id="gameInfo">
+    <div>Moves: <span id="moves">0</span></div>
+    <div>Matches: <span id="matches">0</span></div>
+</div>
+
+<div id="gameBoard"></div>
+
+<button onclick="startGame()">Restart Game</button>
+
+<div id="winMessage">🎉 YOU WON 🎉</div>
+
+<script>
+
+const emojis = [
+    "🚗","🍎","⚽","🎮",
+    "🐱","🔥","🎵","🌈"
+];
+
+let cards = [...emojis,...emojis];
+
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+
+let moves = 0;
+let matches = 0;
+
+const board = document.getElementById("gameBoard");
+const movesText = document.getElementById("moves");
+const matchesText = document.getElementById("matches");
+const winMessage = document.getElementById("winMessage");
+
+// Shuffle Cards
+function shuffle(array){
+
+    for(let i=array.length-1;i>0;i--){
+
+        let j = Math.floor(Math.random()*(i+1));
+
+        [array[i],array[j]] = [array[j],array[i]];
+    }
+
+    return array;
+}
+
+// Create Board
+function startGame(){
+
+    board.innerHTML = "";
+
+    moves = 0;
+    matches = 0;
+
+    movesText.innerText = moves;
+    matchesText.innerText = matches;
+
+    winMessage.style.display = "none";
+
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+
+    shuffle(cards);
+
+    cards.forEach(emoji=>{
+
+        const card = document.createElement("div");
+
+        card.classList.add("card");
+
+        card.dataset.emoji = emoji;
+
+        card.innerHTML = `
+            <div class="front">?</div>
+            <div class="back">${emoji}</div>
+        `;
+
+        card.addEventListener("click",flipCard);
+
+        board.appendChild(card);
+    });
+}
+
+// Flip Card
+function flipCard(){
+
+    if(
+        lockBoard ||
+        this === firstCard ||
+        this.classList.contains("matched")
+    ){
+        return;
+    }
+
+    this.classList.add("flip");
+
+    if(!firstCard){
+
+        firstCard = this;
+        return;
+    }
+
+    secondCard = this;
+
+    moves++;
+    movesText.innerText = moves;
+
+    checkMatch();
+}
+
+// Check Match
+function checkMatch(){
+
+    if(firstCard.dataset.emoji === secondCard.dataset.emoji){
+
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+
+        matches++;
+
+        matchesText.innerText = matches;
+
+        resetCards();
+
+        if(matches === emojis.length){
+
+            setTimeout(()=>{
+
+                winMessage.style.display = "block";
+
+            },500);
+        }
+
+    }else{
+
+        lockBoard = true;
+
+        setTimeout(()=>{
+
+            firstCard.classList.remove("flip");
+            secondCard.classList.remove("flip");
+
+            resetCards();
+
+        },1000);
+    }
+}
+
+// Reset
+function resetCards(){
+
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
